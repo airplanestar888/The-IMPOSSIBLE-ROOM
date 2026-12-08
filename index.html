@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07080b" />
+    <title>THE IMPOSSIBLE ROOM — Drone Expedition</title>
+    <link rel="stylesheet" href="/src/ui.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="vignette"></div>
+
+    <!-- ══════════ FLIGHT HUD ══════════ -->
+    <div id="hud" class="hidden" aria-hidden="true">
+      <div class="hud-brand">
+        <div class="brand-mark"><span class="dot"></span>IR<span class="slash">/</span>07</div>
+        <div class="brand-name">IMPOSSIBLE ROOM</div>
+        <div class="brand-sub">AUTONOMOUS SURVEY DRONE</div>
+      </div>
+
+      <div class="compass-wrap">
+        <div class="compass-tape" id="compass-tape"></div>
+        <div class="compass-marker"></div>
+        <div class="compass-readout" id="compass-readout">000°</div>
+      </div>
+
+      <div class="objectives">
+        <div class="panel-label">SURVEY OBJECTIVES</div>
+        <div class="objective-progress"><span id="obj-count">0</span><span class="dim">/ 3 ZONES</span></div>
+        <div class="objective-list" id="objective-list">
+          <div class="objective" data-zone="staircase"><span class="obj-dot"></span><span class="obj-idx">01</span><span class="obj-name">THE INFINITE STAIRCASE</span></div>
+          <div class="objective" data-zone="gravity"><span class="obj-dot"></span><span class="obj-idx">02</span><span class="obj-name">THE GRAVITY CHAMBER</span></div>
+          <div class="objective" data-zone="corridor"><span class="obj-dot"></span><span class="obj-idx">03</span><span class="obj-name">THE ENDLESS CORRIDOR</span></div>
+        </div>
+      </div>
+
+      <div class="telemetry">
+        <div class="tel">
+          <div class="tel-label">ALTITUDE</div>
+          <div class="tel-value" id="tel-alt">0.0<span>m</span></div>
+        </div>
+        <div class="tel">
+          <div class="tel-label">FLIGHT SPEED</div>
+          <div class="tel-value" id="tel-spd">0.0<span>m/s</span></div>
+        </div>
+        <div class="tel">
+          <div class="tel-label">HEADING</div>
+          <div class="tel-value" id="tel-hdg">000<span>°</span></div>
+        </div>
+        <div class="tel">
+          <div class="tel-label">CAMERA</div>
+          <div class="tel-value tel-mode" id="tel-mode">FPV</div>
+        </div>
+        <div class="tel tel-fps">
+          <div class="tel-label">FPS</div>
+          <div class="tel-value" id="tel-fps">60</div>
+        </div>
+      </div>
+
+      <div class="zone-chip"><span class="zone-pip"></span><span id="zone-name">GRAND CHAMBER</span></div>
+
+      <div class="reticle">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="20" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="0.6"/>
+          <circle cx="50" cy="50" r="1.5" fill="#ff7a2f"/>
+          <line x1="50" y1="20" x2="50" y2="31" stroke="rgba(255,255,255,0.7)" stroke-width="1"/>
+          <line x1="50" y1="69" x2="50" y2="80" stroke="rgba(255,255,255,0.7)" stroke-width="1"/>
+          <line x1="20" y1="50" x2="31" y2="50" stroke="rgba(255,255,255,0.7)" stroke-width="1"/>
+          <line x1="69" y1="50" x2="80" y2="50" stroke="rgba(255,255,255,0.7)" stroke-width="1"/>
+        </svg>
+      </div>
+
+      <div class="guide" id="guide">
+        <div class="panel-label">FLIGHT CONTROLS <span class="guide-hide">G — HIDE</span></div>
+        <div class="guide-grid">
+          <div><kbd>W</kbd><kbd>S</kbd><span>THRUST</span></div>
+          <div><kbd>A</kbd><kbd>D</kbd><span>STRAFE</span></div>
+          <div><kbd>SPC</kbd><kbd>CTL</kbd><span>ALTITUDE</span></div>
+          <div><kbd>⇧</kbd><span>BOOST</span></div>
+          <div><kbd>MOUSE</kbd><span>LOOK</span></div>
+          <div><kbd>C</kbd><span>CINEMATIC</span></div>
+          <div><kbd>R</kbd><span>RECALL</span></div>
+          <div><kbd>M</kbd><span>AUDIO</span></div>
+        </div>
+      </div>
+      <div class="guide-mini" id="guide-mini"><kbd>G</kbd> CONTROLS</div>
+
+      <div class="audio-chip" id="audio-chip"><span class="audio-bars"><i></i><i></i><i></i><i></i></span>AUDIO</div>
+    </div>
+
+    <div id="toast-zone" class="toast-zone">
+      <div class="toast-line"></div>
+      <div class="toast-kicker">ZONE DISCOVERED</div>
+      <div class="toast-title" id="toast-title">THE INFINITE STAIRCASE</div>
+      <div class="toast-sub" id="toast-sub">01 — SPATIAL ANOMALY CONFIRMED</div>
+    </div>
+
+    <!-- ══════════ LOADING ══════════ -->
+    <div id="loading">
+      <div class="frame"><span class="f tl"></span><span class="f tr"></span><span class="f bl"></span><span class="f br"></span></div>
+      <div class="load-inner">
+        <div class="load-kicker">SPATIAL RESEARCH FACILITY · SECTOR 07</div>
+        <h1>THE <em>IMPOSSIBLE</em> ROOM</h1>
+        <div class="load-rule"></div>
+        <div class="loadable">
+          <div class="load-track"><div class="load-bar" id="load-bar"></div></div>
+          <div class="load-row">
+            <span id="load-stage">CALIBRATING FLIGHT SYSTEMS</span>
+            <span id="load-pct">0%</span>
+          </div>
+        </div>
+        <button id="enter" disabled>
+          <span class="enter-label">ENTER THE ROOM</span>
+          <span class="enter-arrow">→</span>
+        </button>
+        <div class="load-note">POINTER LOCK ENABLED · HEADPHONES RECOMMENDED</div>
+      </div>
+      <div class="load-footer">
+        <span>DRONE IR-07</span>
+        <span>REAL-TIME PROCEDURAL ARCHITECTURE</span>
+        <span>WEBGL / THREE.JS</span>
+      </div>
+    </div>
+
+    <!-- ══════════ INTRO TITLE ══════════ -->
+    <div id="intro">
+      <div class="intro-vignette"></div>
+      <div class="intro-inner">
+        <div class="intro-mark">
+          <span class="rule"></span>
+          <span class="kicker">AN ARCHITECTURAL IMPOSSIBILITY</span>
+        </div>
+        <h1>THE<br /><em>IMPOSSIBLE</em><br />ROOM</h1>
+        <div class="intro-sub">A STUDY IN SPATIAL DECEPTION</div>
+        <div class="intro-meta">
+          <span>DRONE EXPEDITION 07</span>
+          <span class="sep"></span>
+          <span>THREE SURVEY ZONES</span>
+        </div>
+      </div>
+      <div class="intro-skip" id="intro-skip">CLICK TO SKIP</div>
+    </div>
+
+    <!-- ══════════ PAUSE ══════════ -->
+    <div id="pause">
+      <div class="pause-card">
+        <div class="pause-kicker">FLIGHT LINK SUSPENDED</div>
+        <div class="pause-title">CLICK TO RESUME</div>
+        <div class="pause-sub">ESC RELEASES THE CURSOR</div>
+      </div>
+    </div>
+
+    <!-- ══════════ FINALE ══════════ -->
+    <div id="finale">
+      <div class="finale-inner">
+        <div class="finale-kicker">SURVEY COMPLETE</div>
+        <h1>THE ROOM<br /><em>IS INFINITE</em></h1>
+        <div class="finale-rule"></div>
+        <div class="finale-stats"><span id="finale-zones">3 / 3 ZONES</span><span id="finale-time">00:00</span></div>
+        <div class="finale-note">CONTINUE EXPLORING — THE ARCHITECTURE REMAINS OPEN</div>
+      </div>
+    </div>
+
+    <script>
+      window.__ERRORS = [];
+      (function () {
+        function report(msg) {
+          window.__ERRORS.push(String(msg));
+          var el = document.getElementById('load-stage');
+          if (el && !window.__IR) {
+            el.textContent = 'JS ERROR: ' + String(msg).split('
+')[0].slice(0, 180);
+            el.style.color = '#ff7a2f';
+          }
+          console.error('[IR]', msg);
+        }
+        window.addEventListener('error', function (e) {
+          report(e.error && e.error.stack ? e.error.stack : e.message);
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          report(e.reason && e.reason.stack ? e.reason.stack : e.reason);
+        });
+      })();
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
